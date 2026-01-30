@@ -7,15 +7,18 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.app.NotificationCompat
 import com.malikstudios.best.display.flash.app.MainActivity
@@ -96,29 +99,62 @@ class FlashOverlayService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val reduceOpacityButton = Button(this).apply {
-            text = "Reduce opacity (50%)"
+        val minOpacity = 0.1f
+        val maxOpacity = 1f
+        val opacityStep = 0.1f
+
+        val iconSizeDp = 40
+        val iconSizePx = dp(iconSizeDp)
+        val buttonParams = LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply {
+            marginEnd = dp(8)
+        }
+        val iconGrey = Color.parseColor("#757575")
+
+        val decreaseOpacityButton = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_opacity_decrease)
+            contentDescription = getString(R.string.overlay_btn_decrease_opacity)
+            setBackgroundColor(Color.TRANSPARENT)
+            setColorFilter(iconGrey, PorterDuff.Mode.SRC_IN)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             setOnClickListener {
-                val current = flash.alpha
-                flash.alpha = if (current < 0.75f) 1f else 0.5f
-                text = if (flash.alpha < 0.75f) "Full opacity" else "Reduce opacity (50%)"
+                flash.alpha = (flash.alpha - opacityStep).coerceIn(minOpacity, maxOpacity)
             }
         }
-        val removeButton = Button(this).apply {
-            text = "Remove overlay"
+        val increaseOpacityButton = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_opacity_increase)
+            contentDescription = getString(R.string.overlay_btn_increase_opacity)
+            setBackgroundColor(Color.TRANSPARENT)
+            setColorFilter(iconGrey, PorterDuff.Mode.SRC_IN)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setOnClickListener {
+                flash.alpha = (flash.alpha + opacityStep).coerceIn(minOpacity, maxOpacity)
+            }
+        }
+        val removeButton = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_overlay_remove)
+            contentDescription = getString(R.string.overlay_btn_remove)
+            setBackgroundColor(Color.TRANSPARENT)
+            setColorFilter(iconGrey, PorterDuff.Mode.SRC_IN)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             setOnClickListener {
                 stopSelf()
                 sendBroadcast(Intent(ACTION_OVERLAY_REMOVED))
             }
         }
 
-        buttonBar.addView(reduceOpacityButton)
-        buttonBar.addView(removeButton)
+        buttonBar.addView(decreaseOpacityButton, buttonParams)
+        buttonBar.addView(increaseOpacityButton, buttonParams)
+        buttonBar.addView(removeButton, LinearLayout.LayoutParams(iconSizePx, iconSizePx))
 
         container.addView(flash, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        container.addView(buttonBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.TOP
-        })
+        val barParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.BOTTOM or Gravity.END
+            setMargins(0, 0, dp(12), dp(12))
+        }
+        container.addView(buttonBar, barParams)
 
         overlayContainer = container
         windowManager?.addView(container, params)

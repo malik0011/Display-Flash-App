@@ -44,6 +44,11 @@
     <string name="guide_step4_title">Step 4: Use with Camera</string>
     <string name="guide_step4_desc">Open your camera app and position the flash overlay for perfect lighting!</string>
     
+    <!-- Overlay buttons (content descriptions) -->
+    <string name="overlay_btn_decrease_opacity">Decrease opacity (min 10%%)</string>
+    <string name="overlay_btn_increase_opacity">Increase opacity (max 100%%)</string>
+    <string name="overlay_btn_remove">Remove overlay</string>
+
     <!-- Notifications -->
     <string name="notification_channel_name">Flash Service</string>
     <string name="notification_channel_description">Notification for flash overlay service</string>

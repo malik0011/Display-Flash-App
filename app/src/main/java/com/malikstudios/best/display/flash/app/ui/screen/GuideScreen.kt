@@ -52,8 +52,8 @@ fun GuideScreen(onBack: () -> Unit) {
         ),
         Triple(
             Icons.Default.TouchApp,
-            "Control on overlay",
-            "Use \"Reduce opacity (50%)\" or \"Remove overlay\" on the overlay bar. You can also drag the white flash anywhere: press and hold on it, then drag."
+            "Overlay bar buttons",
+            "Minus icon (−): Decrease opacity (minimum 10%). Plus icon (+): Increase opacity (maximum 100%). Close icon (×): Remove overlay and stop the flash. You can also drag the white flash: press and hold on it, then drag."
         ),
         Triple(
             Icons.Default.CameraAlt,
