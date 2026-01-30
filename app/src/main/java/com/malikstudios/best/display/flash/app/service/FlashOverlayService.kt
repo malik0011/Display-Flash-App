@@ -50,7 +50,7 @@ class FlashOverlayService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val displayMetrics = resources.displayMetrics
         val screenWidth = displayMetrics.widthPixels
-        val overlayHeight = (displayMetrics.heightPixels * 0.4f).toInt().coerceAtLeast(200)
+        val overlayHeight = (displayMetrics.heightPixels * 0.2f).toInt().coerceAtLeast(120)
 
         params = WindowManager.LayoutParams(
             screenWidth,
