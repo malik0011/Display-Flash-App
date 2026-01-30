@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">Screen Flash</string>
+    
+    <!-- Main Screen -->
+    <string name="start_flash">Start Flash</string>
+    <string name="stop_flash">Stop Flash</string>
+    <string name="brightness">Brightness</string>
+    <string name="transparency">Transparency</string>
+    <string name="color">Color</string>
+    <string name="size">Size</string>
+    
+    <!-- Colors -->
+    <string name="white">White</string>
+    <string name="warm">Warm</string>
+    <string name="cool">Cool</string>
+    <string name="custom">Custom</string>
+    
+    <!-- Permissions -->
+    <string name="permission_overlay_title">Overlay Permission Required</string>
+    <string name="permission_overlay_message">This app needs overlay permission to display the flash on your screen. Please grant the permission in settings.</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="open_settings">Open Settings</string>
+    
+    <!-- Navigation -->
+    <string name="about">About</string>
+    <string name="guide">Guide</string>
+    <string name="settings">Settings</string>
+    
+    <!-- About Page -->
+    <string name="about_title">About Screen Flash</string>
+    <string name="about_description">A simple and elegant screen flashlight app that works perfectly with your camera. Create a bright overlay on your screen for better lighting during selfies and video calls.</string>
+    <string name="version">Version</string>
+    <string name="developer">Developer</string>
+    <string name="developer_name">Malik Studios</string>
+    
+    <!-- Guide Page -->
+    <string name="guide_title">How to Use</string>
+    <string name="guide_step1_title">Step 1: Grant Permission</string>
+    <string name="guide_step1_desc">Allow overlay permission when prompted. This lets the app display the flash on your screen.</string>
+    <string name="guide_step2_title">Step 2: Start Flash</string>
+    <string name="guide_step2_desc">Tap the \"Start Flash\" button to create a bright overlay on your screen.</string>
+    <string name="guide_step3_title">Step 3: Adjust Settings</string>
+    <string name="guide_step3_desc">Drag to move, pinch to resize, and adjust brightness, color, and transparency to your preference.</string>
+    <string name="guide_step4_title">Step 4: Use with Camera</string>
+    <string name="guide_step4_desc">Open your camera app and position the flash overlay for perfect lighting!</string>
+    
+    <!-- Notifications -->
+    <string name="notification_channel_name">Flash Service</string>
+    <string name="notification_channel_description">Notification for flash overlay service</string>
+    <string name="notification_title">Screen Flash Active</string>
+    <string name="notification_text">Tap to stop the flash</string>
+</resources>
