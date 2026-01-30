@@ -11,6 +11,7 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -77,6 +78,17 @@ class FlashOverlayService : Service() {
             alpha = 1f
         }
         flashView = flash
+
+        val dragListener = OverlayDragListener(
+            overlayView = container,
+            getParams = { params },
+            getWindowManager = { windowManager },
+            overlayWidth = screenWidth,
+            overlayHeight = overlayHeight,
+            screenWidth = displayMetrics.widthPixels,
+            screenHeight = displayMetrics.heightPixels
+        )
+        flash.setOnTouchListener(dragListener)
 
         val buttonBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -154,5 +166,50 @@ class FlashOverlayService : Service() {
         flashView = null
         windowManager = null
         params = null
+    }
+}
+
+/**
+ * Touch listener to drag the overlay by pressing and holding on the white flash area.
+ * Only the flash view uses this; button bar touches are unchanged.
+ */
+private class OverlayDragListener(
+    private val overlayView: View,
+    private val getParams: () -> WindowManager.LayoutParams?,
+    private val getWindowManager: () -> WindowManager?,
+    private val overlayWidth: Int,
+    private val overlayHeight: Int,
+    private val screenWidth: Int,
+    private val screenHeight: Int
+) : View.OnTouchListener {
+
+    private var initialX = 0
+    private var initialY = 0
+    private var initialTouchX = 0f
+    private var initialTouchY = 0f
+
+    override fun onTouch(v: View, event: MotionEvent): Boolean {
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                val p = getParams() ?: return false
+                initialX = p.x
+                initialY = p.y
+                initialTouchX = event.rawX
+                initialTouchY = event.rawY
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val p = getParams() ?: return false
+                var newX = initialX + (event.rawX - initialTouchX).toInt()
+                var newY = initialY + (event.rawY - initialTouchY).toInt()
+                newX = newX.coerceIn(0, (screenWidth - overlayWidth).coerceAtLeast(0))
+                newY = newY.coerceIn(0, (screenHeight - overlayHeight).coerceAtLeast(0))
+                p.x = newX
+                p.y = newY
+                getWindowManager()?.updateViewLayout(overlayView, p)
+                return true
+            }
+        }
+        return false
     }
 }
