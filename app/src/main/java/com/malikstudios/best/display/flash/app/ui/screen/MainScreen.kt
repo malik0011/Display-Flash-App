@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,7 +46,8 @@ import com.malikstudios.best.display.flash.app.ui.viewmodel.FlashViewModel
 fun MainScreen(
     viewModel: FlashViewModel,
     onNavigateToAbout: () -> Unit,
-    onNavigateToGuide: () -> Unit
+    onNavigateToGuide: () -> Unit,
+    onNavigateToSettings: () -> Unit
 ) {
     val flashState by viewModel.flashState.collectAsState()
 
@@ -63,6 +65,12 @@ fun MainScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 actions = {
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = "Settings"
+                        )
+                    }
                     IconButton(onClick = onNavigateToGuide) {
                         Icon(
                             Icons.AutoMirrored.Filled.MenuBook,

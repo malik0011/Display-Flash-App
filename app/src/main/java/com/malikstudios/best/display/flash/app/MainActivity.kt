@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
+import com.malikstudios.best.display.flash.app.data.SettingsPreferences
 import com.malikstudios.best.display.flash.app.service.FlashOverlayService
 import com.malikstudios.best.display.flash.app.ui.navigation.NavGraph
 import com.malikstudios.best.display.flash.app.ui.theme.InDisplayFlashTheme
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SettingsPreferences.init(this)
         enableEdgeToEdge()
         updateOverlayPermissionState()
         val filter = IntentFilter(FlashOverlayService.ACTION_OVERLAY_REMOVED)

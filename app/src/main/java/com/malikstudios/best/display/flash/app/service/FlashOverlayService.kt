@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -23,13 +24,16 @@ import android.widget.LinearLayout
 import androidx.core.app.NotificationCompat
 import com.malikstudios.best.display.flash.app.MainActivity
 import com.malikstudios.best.display.flash.app.R
+import com.malikstudios.best.display.flash.app.data.SettingsPreferences
 
 class FlashOverlayService : Service() {
 
     private var overlayContainer: FrameLayout? = null
+    private var buttonBarOverlay: ViewGroup? = null
     private var flashView: View? = null
     private var windowManager: WindowManager? = null
     private var params: WindowManager.LayoutParams? = null
+    private var buttonBarParams: WindowManager.LayoutParams? = null
 
     companion object {
         const val ACTION_OVERLAY_REMOVED = "com.malikstudios.best.display.flash.OVERLAY_REMOVED"
@@ -37,6 +41,7 @@ class FlashOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        SettingsPreferences.init(this)
         createNotificationChannel()
         startForeground(1, createNotification())
     }
@@ -54,10 +59,36 @@ class FlashOverlayService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val displayMetrics = resources.displayMetrics
         val screenWidth = displayMetrics.widthPixels
-        val overlayHeight = (displayMetrics.heightPixels * 0.2f).toInt().coerceAtLeast(120)
+        val screenHeight = displayMetrics.heightPixels
+        val isBlockLight = SettingsPreferences.getFlashType() == SettingsPreferences.FLASH_BLOCK_LIGHT
+
+        val overlayWidth: Int
+        val overlayHeight: Int
+        val overlayGravity: Int
+        val initialX: Int
+        val initialY: Int
+
+        if (isBlockLight) {
+            overlayWidth = screenWidth
+            overlayHeight = (screenHeight * 0.2f).toInt().coerceAtLeast(120)
+            overlayGravity = Gravity.TOP or Gravity.START
+            initialX = 0
+            initialY = 0
+        } else {
+            overlayWidth = screenWidth
+            overlayHeight = screenHeight
+            overlayGravity = Gravity.TOP or Gravity.START
+            initialX = 0
+            initialY = 0
+        }
+
+        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            if (isBlockLight) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
 
         params = WindowManager.LayoutParams(
-            screenWidth,
+            overlayWidth,
             overlayHeight,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -65,38 +96,40 @@ class FlashOverlayService : Service() {
                 @Suppress("DEPRECATION")
                 WindowManager.LayoutParams.TYPE_PHONE
             },
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            flags,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = 0
-            y = 0
+            gravity = overlayGravity
+            x = initialX
+            y = initialY
         }
 
         val container = FrameLayout(this)
-        val flash = View(this).apply {
-            setBackgroundColor(0xFFFFFFFF.toInt())
-            alpha = 1f
+        val flashColorInt = SettingsPreferences.getFlashColorInt()
+
+        val flash: View = if (isBlockLight) {
+            View(this).apply {
+                setBackgroundColor(flashColorInt)
+                alpha = 1f
+            }
+        } else {
+            EdgeGlowView(this, flashColorInt).apply {
+                alpha = 1f
+            }
         }
         flashView = flash
 
-        val dragListener = OverlayDragListener(
-            overlayView = container,
-            getParams = { params },
-            getWindowManager = { windowManager },
-            overlayWidth = screenWidth,
-            overlayHeight = overlayHeight,
-            screenWidth = displayMetrics.widthPixels,
-            screenHeight = displayMetrics.heightPixels
-        )
-        flash.setOnTouchListener(dragListener)
-
-        val buttonBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            gravity = Gravity.CENTER_VERTICAL
+        if (isBlockLight) {
+            val dragListener = OverlayDragListener(
+                overlayView = container,
+                getParams = { params },
+                getWindowManager = { windowManager },
+                overlayWidth = overlayWidth,
+                overlayHeight = overlayHeight,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight
+            )
+            flash.setOnTouchListener(dragListener)
         }
 
         val minOpacity = 0.1f
@@ -110,6 +143,12 @@ class FlashOverlayService : Service() {
         }
         val iconGrey = Color.parseColor("#757575")
 
+        val buttonBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
         val decreaseOpacityButton = ImageButton(this).apply {
             setImageResource(R.drawable.ic_opacity_decrease)
             contentDescription = getString(R.string.overlay_btn_decrease_opacity)
@@ -118,7 +157,9 @@ class FlashOverlayService : Service() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             setPadding(dp(6), dp(6), dp(6), dp(6))
             setOnClickListener {
-                flash.alpha = (flash.alpha - opacityStep).coerceIn(minOpacity, maxOpacity)
+                flashView?.let { f ->
+                    f.alpha = (f.alpha - opacityStep).coerceIn(minOpacity, maxOpacity)
+                }
             }
         }
         val increaseOpacityButton = ImageButton(this).apply {
@@ -129,7 +170,9 @@ class FlashOverlayService : Service() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             setPadding(dp(6), dp(6), dp(6), dp(6))
             setOnClickListener {
-                flash.alpha = (flash.alpha + opacityStep).coerceIn(minOpacity, maxOpacity)
+                flashView?.let { f ->
+                    f.alpha = (f.alpha + opacityStep).coerceIn(minOpacity, maxOpacity)
+                }
             }
         }
         val removeButton = ImageButton(this).apply {
@@ -149,15 +192,46 @@ class FlashOverlayService : Service() {
         buttonBar.addView(increaseOpacityButton, buttonParams)
         buttonBar.addView(removeButton, LinearLayout.LayoutParams(iconSizePx, iconSizePx))
 
-        container.addView(flash, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        val barParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.BOTTOM or Gravity.END
-            setMargins(0, 0, dp(12), dp(12))
-        }
-        container.addView(buttonBar, barParams)
+        val flashParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        container.addView(flash, flashParams)
 
-        overlayContainer = container
-        windowManager?.addView(container, params)
+        if (isBlockLight) {
+            val barParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                setMargins(0, 0, dp(12), dp(12))
+            }
+            container.addView(buttonBar, barParams)
+            overlayContainer = container
+            windowManager?.addView(container, params)
+        } else {
+            overlayContainer = container
+            windowManager?.addView(container, params)
+
+            val barMarginPx = dp(12)
+            buttonBarParams = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WindowManager.LayoutParams.TYPE_PHONE
+                },
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                x = barMarginPx
+                y = barMarginPx
+            }
+            val barWrapper = FrameLayout(this).apply {
+                addView(buttonBar)
+            }
+            buttonBarOverlay = barWrapper
+            windowManager?.addView(barWrapper, buttonBarParams)
+        }
     }
 
     private fun dp(value: Int): Int {
@@ -195,8 +269,17 @@ class FlashOverlayService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        buttonBarOverlay?.let {
+            try {
+                windowManager?.removeView(it)
+            } catch (_: Exception) { }
+        }
+        buttonBarOverlay = null
+        buttonBarParams = null
         overlayContainer?.let {
-            windowManager?.removeView(it)
+            try {
+                windowManager?.removeView(it)
+            } catch (_: Exception) { }
         }
         overlayContainer = null
         flashView = null
